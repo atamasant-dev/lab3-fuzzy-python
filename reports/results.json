@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "python": "3.14.7",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "repeats": 2000,
+    "alert_threshold": 50.0,
+    "watch_threshold": 25.0
+  },
+  "case": {
+    "req": 520.0,
+    "failed": 18.0,
+    "memberships": {
+      "ReqRate": {
+        "Low": 0.0,
+        "Medium": 0.26666666666666666,
+        "High": 0.7333333333333333
+      },
+      "FailedAuth": {
+        "Few": 0.0,
+        "Some": 0.4666666666666667,
+        "Many": 0.5333333333333333
+      }
+    },
+    "firing": {
+      "R1": 0.0,
+      "R2": 0.0,
+      "R3": 0.0,
+      "R4": 0.0,
+      "R5": 0.26666666666666666,
+      "R6": 0.26666666666666666,
+      "R7": 0.0,
+      "R8": 0.4666666666666667,
+      "R9": 0.5333333333333333
+    },
+    "rule_outputs": {
+      "R5": 36.9,
+      "R6": 85.4,
+      "R8": 85.4,
+      "R9": 83.9
+    }
+  },
+  "engines": {
+    "Mamdani": {
+      "crisp": 64.19090776979006,
+      "active": 4.0,
+      "time_ms": 0.03504205960780382,
+      "time_p99_ms": 0.10175001807510853,
+      "peak_kb": 16.8115234375
+    },
+    "Sugeno": {
+      "crisp": 76.44347826086957,
+      "active": 4.0,
+      "time_ms": 0.028875074349343777,
+      "time_p99_ms": 0.047006257809698575,
+      "peak_kb": 1.5126953125
+    }
+  },
+  "rule_base": {
+    "n_rules": 9,
+    "n_combinations": 9,
+    "missing": [],
+    "conflicts": [],
+    "monotonicity_violations": []
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "if": {
+        "ReqRate": "Low",
+        "FailedAuth": "Few"
+      },
+      "then": "Low",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 11.2
+      },
+      "meaning": "Нормальний трафік"
+    },
+    {
+      "id": "R2",
+      "if": {
+        "ReqRate": "Low",
+        "FailedAuth": "Some"
+      },
+      "then": "Medium",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 33.5
+      },
+      "meaning": "Поодинокі помилки входу — підозра"
+    },
+    {
+      "id": "R3",
+      "if": {
+        "ReqRate": "Low",
+        "FailedAuth": "Many"
+      },
+      "then": "High",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 57.0
+      },
+      "meaning": "Brute-force низької інтенсивності (low-and-slow)"
+    },
+    {
+      "id": "R4",
+      "if": {
+        "ReqRate": "Medium",
+        "FailedAuth": "Few"
+      },
+      "then": "Low",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 10.2
+      },
+      "meaning": "Завантажений, але легітимний сервіс"
+    },
+    {
+      "id": "R5",
+      "if": {
+        "ReqRate": "Medium",
+        "FailedAuth": "Some"
+      },
+      "then": "Medium",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 32.5
+      },
+      "meaning": "Помірна активність + помилки авторизації"
+    },
+    {
+      "id": "R6",
+      "if": {
+        "ReqRate": "Medium",
+        "FailedAuth": "Many"
+      },
+      "then": "Critical",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 81.0
+      },
+      "meaning": "Brute-force на помірній інтенсивності"
+    },
+    {
+      "id": "R7",
+      "if": {
+        "ReqRate": "High",
+        "FailedAuth": "Few"
+      },
+      "then": "High",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 56.7
+      },
+      "meaning": "DDoS-флуд без спроб автентифікації"
+    },
+    {
+      "id": "R8",
+      "if": {
+        "ReqRate": "High",
+        "FailedAuth": "Some"
+      },
+      "then": "Critical",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 81.0
+      },
+      "meaning": "DDoS + підбір облікових даних"
+    },
+    {
+      "id": "R9",
+      "if": {
+        "ReqRate": "High",
+        "FailedAuth": "Many"
+      },
+      "then": "Critical",
+      "sugeno": {
+        "ReqRate": 0.005,
+        "FailedAuth": 0.1,
+        "const": 79.5
+      },
+      "meaning": "Комбінована атака (DDoS + brute-force)"
+    }
+  ],
+  "terms": {
+    "ReqRate": {
+      "range": [
+        0.0,
+        1000.0
+      ],
+      "unit": "req/s",
+      "terms": {
+        "Low": {
+          "type": "TrapezoidalMF",
+          "params": [
+            0.0,
+            0.0,
+            100.0,
+            300.0
+          ]
+        },
+        "Medium": {
+          "type": "TriangularMF",
+          "params": [
+            100.0,
+            300.0,
+            600.0
+          ]
+        },
+        "High": {
+          "type": "TrapezoidalMF",
+          "params": [
+            300.0,
+            600.0,
+            1000.0,
+            1000.0
+          ]
+        }
+      }
+    },
+    "FailedAuth": {
+      "range": [
+        0.0,
+        50.0
+      ],
+      "unit": "шт.",
+      "terms": {
+        "Few": {
+          "type": "TrapezoidalMF",
+          "params": [
+            0.0,
+            0.0,
+            3.0,
+            10.0
+          ]
+        },
+        "Some": {
+          "type": "TriangularMF",
+          "params": [
+            3.0,
+            10.0,
+            25.0
+          ]
+        },
+        "Many": {
+          "type": "TrapezoidalMF",
+          "params": [
+            10.0,
+            25.0,
+            50.0,
+            50.0
+          ]
+        }
+      }
+    },
+    "ThreatLevel": {
+      "range": [
+        0.0,
+        100.0
+      ],
+      "unit": "%",
+      "terms": {
+        "Low": {
+          "type": "TrapezoidalMF",
+          "params": [
+            0.0,
+            0.0,
+            10.0,
+            35.0
+          ]
+        },
+        "Medium": {
+          "type": "TriangularMF",
+          "params": [
+            10.0,
+            35.0,
+            60.0
+          ]
+        },
+        "High": {
+          "type": "TriangularMF",
+          "params": [
+            35.0,
+            60.0,
+            85.0
+          ]
+        },
+        "Critical": {
+          "type": "TrapezoidalMF",
+          "params": [
+            60.0,
+            85.0,
+            100.0,
+            100.0
+          ]
+        }
+      }
+    }
+  },
+  "t_norm": "min",
+  "resolution": 1001,
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "Нормальний трафік",
+      "req": 60,
+      "failed": 1,
+      "mamdani": 12.379822616407981,
+      "sugeno": 11.6,
+      "active": 1,
+      "decision_mamdani": "норма",
+      "decision_sugeno": "норма",
+      "dominant_rule": "R1",
+      "dominant_meaning": "Нормальний трафік"
+    },
+    {
+      "id": "S2",
+      "title": "Завантажений легітимний сервіс",
+      "req": 300,
+      "failed": 4,
+      "mamdani": 17.700421018162256,
+      "sugeno": 15.285714285714285,
+      "active": 2,
+      "decision_mamdani": "норма",
+      "decision_sugeno": "норма",
+      "dominant_rule": "R4",
+      "dominant_meaning": "Завантажений, але легітимний сервіс"
+    },
+    {
+      "id": "S3",
+      "title": "Brute-force (середній трафік)",
+      "req": 120,
+      "failed": 35,
+      "mamdani": 61.970090978013644,
+      "sugeno": 63.5,
+      "active": 2,
+      "decision_mamdani": "ТРИВОГА",
+      "decision_sugeno": "ТРИВОГА",
+      "dominant_rule": "R3",
+      "dominant_meaning": "Brute-force низької інтенсивності (low-and-slow)"
+    },
+    {
+      "id": "S4",
+      "title": "Повільний brute-force (low-and-slow)",
+      "req": 40,
+      "failed": 28,
+      "mamdani": 60.00000000000001,
+      "sugeno": 60.0,
+      "active": 1,
+      "decision_mamdani": "ТРИВОГА",
+      "decision_sugeno": "ТРИВОГА",
+      "dominant_rule": "R3",
+      "dominant_meaning": "Brute-force низької інтенсивності (low-and-slow)"
+    },
+    {
+      "id": "S5",
+      "title": "DDoS-флуд без автентифікації",
+      "req": 900,
+      "failed": 2,
+      "mamdani": 60.00000000000001,
+      "sugeno": 61.400000000000006,
+      "active": 1,
+      "decision_mamdani": "ТРИВОГА",
+      "decision_sugeno": "ТРИВОГА",
+      "dominant_rule": "R7",
+      "dominant_meaning": "DDoS-флуд без спроб автентифікації"
+    },
+    {
+      "id": "S6",
+      "title": "Комбінована атака",
+      "req": 850,
+      "failed": 40,
+      "mamdani": 85.32976406533575,
+      "sugeno": 87.75,
+      "active": 1,
+      "decision_mamdani": "ТРИВОГА",
+      "decision_sugeno": "ТРИВОГА",
+      "dominant_rule": "R9",
+      "dominant_meaning": "Комбінована атака (DDoS + brute-force)"
+    }
+  ],
+  "plateau": {
+    "Mamdani": [
+      60.00000000000001,
+      60.00000000000001
+    ],
+    "Sugeno": [
+      59.900000000000006,
+      61.900000000000006
+    ]
+  },
+  "lut": {
+    "Mamdani": {
+      "mean_err": 0.0047758888027187515,
+      "max_err": 0.3534205821373604
+    },
+    "Sugeno": {
+      "mean_err": 0.004610810957428487,
+      "max_err": 0.4412134424100884
+    }
+  },
+  "smoothness": {
+    "Mamdani": {
+      "min": 12.379822616407981,
+      "max": 85.32976406533575,
+      "max_gradient": 423.9356447114986,
+      "mean_abs_curvature": 827.005295012676,
+      "drop_share_pct": 9.331683168316832,
+      "max_drop": 0.718900691407228,
+      "max_dip": 4.902129725110214,
+      "alert_flips": 2,
+      "alert_steps": 20200
+    },
+    "Sugeno": {
+      "min": 11.2,
+      "max": 89.5,
+      "max_gradient": 538.7499999999989,
+      "mean_abs_curvature": 668.4722041880059,
+      "drop_share_pct": 0.46039603960396036,
+      "max_drop": 0.9097402597402606,
+      "max_dip": 1.986428571428572,
+      "alert_flips": 0,
+      "alert_steps": 20200
+    }
+  },
+  "grid_time_us": {
+    "Mamdani": 33.1771558689485,
+    "Sugeno": 28.101325841431944
+  },
+  "agreement": {
+    "mean_abs": 2.403822446388574,
+    "max_abs": 14.765638148667591,
+    "max_at_req": 450.0,
+    "max_at_failed": 17.5,
+    "decision_agreement_pct": 99.07852171355749
+  }
+}

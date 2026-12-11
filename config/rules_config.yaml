@@ -1,0 +1,104 @@
+# Лабораторна робота №3, варіант 2 (CS):
+# нечітка система оцінки ризику кібератаки у мережевому трафіку.
+# Тут зберігаються параметри термів та база нечітких правил IF-THEN.
+
+system:
+  name: "Cyber-attack risk assessment"
+  t_norm: min              # t-норма для агрегування умов правила: min | prod
+  mamdani:
+    resolution: 1001       # кількість точок дискретизації виходу для центру ваги
+    defuzzification: centroid
+
+# ---------------------------------------------------------------------------
+# Лінгвістичні змінні. Терми побудовано як розбиття Руспіні (сума ступенів
+# належності сусідніх термів дорівнює 1), тому будь-яке значення входу
+# покрите щонайбільше двома термами.
+# type: triangular -> [a, b, c];  trapezoidal -> [a, b, c, d]
+# ---------------------------------------------------------------------------
+inputs:
+  ReqRate:
+    description: "Частота запитів"
+    unit: "req/s"
+    range: [0, 1000]
+    terms:
+      Low:    {type: trapezoidal, params: [0, 0, 100, 300]}
+      Medium: {type: triangular,  params: [100, 300, 600]}
+      High:   {type: trapezoidal, params: [300, 600, 1000, 1000]}
+  FailedAuth:
+    description: "Число помилок авторизації"
+    unit: "шт."
+    range: [0, 50]
+    terms:
+      Few:  {type: trapezoidal, params: [0, 0, 3, 10]}
+      Some: {type: triangular,  params: [3, 10, 25]}
+      Many: {type: trapezoidal, params: [10, 25, 50, 50]}
+
+output:
+  ThreatLevel:
+    description: "Рівень загрози атаки"
+    unit: "%"
+    range: [0, 100]
+    terms:
+      Low:      {type: trapezoidal, params: [0, 0, 10, 35]}
+      Medium:   {type: triangular,  params: [10, 35, 60]}
+      High:     {type: triangular,  params: [35, 60, 85]}
+      Critical: {type: trapezoidal, params: [60, 85, 100, 100]}
+
+# ---------------------------------------------------------------------------
+# База правил: 3 x 3 = 9 правил (повна). `then` — терм виходу для Мамдані.
+# `sugeno` — лінійна функція висновку TSK першого порядку:
+#     y_i = ReqRate * a + FailedAuth * b + const
+# Нахили a = 0.005 %/(req/s) та b = 0.1 %/помилку однакові для всіх правил,
+# const = рівень − a*R0 − b*F0, де рівень — центр ваги відповідного терма виходу Мамдані
+# (Low ≈ 12, Medium = 35, High = 60, Critical ≈ 85).
+# Опорні точки R0 та F0 — межі, де терм стає домінантним (початок ядра), а не його центр:
+#   ReqRate: Low = 100, Medium = 300, High = 600;  FailedAuth: Few = 3, Some = 10, Many = 25.
+# Такий вибір робить вихід Сугено монотонним: у перехідній зоні між сусідніми термами
+# однакового рівня зсув вільного члена точно компенсується зсувом ваг, і вихід не «просідає».
+# ---------------------------------------------------------------------------
+rules:
+  - id: R1
+    if: {ReqRate: Low, FailedAuth: Few}
+    then: Low
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 11.2}
+    meaning: "Нормальний трафік"
+  - id: R2
+    if: {ReqRate: Low, FailedAuth: Some}
+    then: Medium
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 33.5}
+    meaning: "Поодинокі помилки входу — підозра"
+  - id: R3
+    if: {ReqRate: Low, FailedAuth: Many}
+    then: High
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 57.0}
+    meaning: "Brute-force низької інтенсивності (low-and-slow)"
+  - id: R4
+    if: {ReqRate: Medium, FailedAuth: Few}
+    then: Low
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 10.2}
+    meaning: "Завантажений, але легітимний сервіс"
+  - id: R5
+    if: {ReqRate: Medium, FailedAuth: Some}
+    then: Medium
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 32.5}
+    meaning: "Помірна активність + помилки авторизації"
+  - id: R6
+    if: {ReqRate: Medium, FailedAuth: Many}
+    then: Critical
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 81.0}
+    meaning: "Brute-force на помірній інтенсивності"
+  - id: R7
+    if: {ReqRate: High, FailedAuth: Few}
+    then: High
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 56.7}
+    meaning: "DDoS-флуд без спроб автентифікації"
+  - id: R8
+    if: {ReqRate: High, FailedAuth: Some}
+    then: Critical
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 81.0}
+    meaning: "DDoS + підбір облікових даних"
+  - id: R9
+    if: {ReqRate: High, FailedAuth: Many}
+    then: Critical
+    sugeno: {ReqRate: 0.005, FailedAuth: 0.1, const: 79.5}
+    meaning: "Комбінована атака (DDoS + brute-force)"
